@@ -91,3 +91,15 @@ section{padding:16px}.table{margin:14px -16px 0}.row{grid-template-columns:repea
 .company input{max-width:calc(94vw - 176px)}
 .brand{gap:4px}.company{gap:2px}
 }
+header .flex{height:auto;min-height:92px;gap:24px;padding:12px 0}
+.company input{max-width:34vw;border-color:#d6dfec;padding:9px}
+.address{display:flex;align-items:center;gap:12px;flex:1;max-width:650px;white-space:nowrap}
+.address textarea{margin:0;min-width:0;resize:vertical;padding:9px 12px;line-height:1.35}
+.hint{font-size:14px;line-height:1.5;color:#53657f}
+.conditions{padding:10px 24px}.conditions details{border:none;padding:0}
+.conditions textarea{line-height:1.55;margin-bottom:18px;resize:vertical}
+.calculated:placeholder-shown::placeholder{color:#2156ad;opacity:1}
+.calculated:not(:placeholder-shown){background:#fff8e8;border-color:#c89433}
+.row label:nth-child(9):after{content:none}
+@media(min-width:1051px){.row{grid-template-columns:92px .65fr 1.5fr .62fr 1fr 1fr .55fr 1fr .89fr .95fr 1fr}}
+@media(max-width:900px){header .flex{flex-wrap:wrap;gap:8px}.address{order:3;min-width:100%;white-space:normal}.company input{max-width:calc(94vw - 179px)}.address textarea{font-size:14px;width:100%}}

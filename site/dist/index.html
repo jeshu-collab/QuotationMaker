@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="style.css">
 <header><div class="wrap flex">
 <div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="#2357dc"><path d="M1 8 17 1v36L1 30zm4 3v16l8 3V8zM20 1l15 7v22l-15 7zm4 7v9h7v-6zm0 13v9l7-3v-6z" fill-rule="evenodd"/></svg><label class="company" title="Edit company name"><input id="B3" form="quote" aria-label="Company name" placeholder="Company name" required pattern=".*\S.*" maxlength="90"><i data-icon="edit"></i></label></div>
+<label class="address">Company address<textarea form="quote" id="address" rows="2" maxlength="350" placeholder="Enter company address" required></textarea></label>
 <button id="reset"><i data-icon="reset"></i> Clear form</button></div></header>
 <main class="wrap">
 <form id="quote">
@@ -17,6 +18,8 @@
 </div>
 <details><summary><i data-icon="sliders"></i>Quotation settings <i data-icon="down"></i></summary>
 <div class="grid">
+<label>GSTIN<input id="gstin"></label>
+<label>Company phone<input id="B13" type="tel"></label><label>Alternate phone<input id="B14" type="tel"></label>
 <label>Project heading<input id="E25" placeholder="Optional site heading"></label>
 <label>Sales executive<input id="H17"></label><label>Sales contact<input id="H18"></label>
 <label>Subject · up to 4 lines<textarea id="subject" rows="4"></textarea></label>
@@ -24,11 +27,36 @@
 </section>
 <section class="items">
 <div class="flex"><h2><i data-icon="box"></i>Line items <small id="count"></small></h2></div>
-<div class="table"><div class="row head"><span>#</span><span>Floor</span><span>Specification</span><span>Code</span><span>Width (mm)</span><span>Height (mm)</span><span>Qty</span><span>Pricing</span><span>SFT</span><span>Price (₹)</span><span>Amount (₹)</span></div>
+<div class="table"><div class="row head"><span>#</span><span>Floor</span><span>Specification</span><span>Code</span><span>Width (mm)</span><span>Height (mm)</span><span>Qty</span><span>Pricing</span><span>Total SFT</span><span>Price (₹)</span><span>Amount (₹)</span></div>
 <div id="rows"></div></div>
-<div class="bottom"><div class="area"><i data-icon="ruler"></i>Total area <b id="area"></b></div>
-<div class="bill"><div>Subtotal <strong id="subtotal"></strong></div><label>Transport (₹)<input id="transport" type="number" min="0" step=".01" placeholder="0.00"></label><div class="grand">Grand total <output id="total"></output></div></div></div>
+<div class="bottom"><div><div class="area"><i data-icon="ruler"></i>Total area <b id="area"></b></div>
+<p class="hint">Type over Total SFT or GST to set a fixed value.<br>Clear the field to restore the calculation.</p></div>
+<div class="bill"><div>Subtotal <strong id="subtotal"></strong></div><label>Transport (₹)<input id="transport" type="number" min="0" step=".01" placeholder="0.00"></label><label>GST 18% (₹)<input id="gst" class="calculated" type="number" min="0" step=".01" aria-label="GST 18%" placeholder="0.00"></label><div class="grand">Grand total <output id="total"></output></div></div></div>
 </section>
+<section class="conditions"><details><summary><i data-icon="sliders"></i>Specifications &amp; terms <i data-icon="down"></i></summary>
+<p class="hint">Review the wording before sending. Each line becomes a numbered entry. [COMPANY] uses the company name and [PROFILE] uses the first profile line. Confirm the remaining payment terms before sending.</p>
+<label>Specifications<textarea id="specifications" required rows="9">Profile Brand: [PROFILE]
+Profile Color: White.
+Profile Frame Thickness: 2.5 MM (2.5 Track, Outer 48H, Sash 58H, Mesh 54H).
+Profile Quality: UV resistant, recyclable as per Euro norms.
+Glass: Clear 5 mm (Saint Gobain / Mody Guard).
+Mosquito Mesh: Stainless steel and fire resistant.
+Hardware: Force.
+Gasket: TPV (Thermoplastic Vulcanizate).
+Reinforcement: 1.2 mm thickness as per the requirement.</textarea></label>
+<label>Terms and conditions<textarea id="terms" required rows="12">1 year replacement guarantee for manufacturing defects and 15 years warranty for the profile.
+Quotation is valid for one week (7 days) from the date of the quote.
+Any changes in location will incur extra transportation charges.
+Prices may change if specifications change.
+Electricity for installation must be provided by the client.
+Scaffolding for installation must be provided by the client if necessary.
+Taxes prevailing on the date of billing are applicable.
+Cheque / RTGS payments must be made in favour of [COMPANY].
+Payment terms: 75% advance with the work order, 15% on delivery of materials.
+The client must maintain the window gap as per the template provided by the supplier.
+The client must provide secure, lockable storage for windows and doors.
+This price proposal is based on architectural drawings and dimensions provided to us.</textarea></label>
+</details></section>
 <p id="status" role="status"></p>
 </form></main>
 <script src="jszip.min.js"></script><script src="template.js"></script><script src="excel.js"></script><script src="app.js"></script></html>

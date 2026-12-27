@@ -28,7 +28,8 @@ function addItem(before=null){
     <b></b></span>`+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
     field(3,'placeholder="SW"')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01" placeholder="0" required')).join('')+
     field(6,'type="number" min="1" required value="1"')+
-    '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label><span></span>'+
+    '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label>'+
+    field(8,'class="calculated" type="number" min="0" step="any" placeholder="0.00"')+
     field(9,'type="number" step=".01" min="0" required placeholder="0.00"')+
     '<strong></strong><div class="divider"><div class="menu">'+
     '<button type="button" class="insert">'+icon('plus',16)+'Insert here</button>'+
@@ -48,10 +49,15 @@ function addItem(before=null){
 function refresh(){
   let sum=0, area=0
   const items=[...list.children].map((line,index)=>{
-    const [floor,spec,code,width,height,qty,pricing,price]=line.querySelectorAll('input,select')
+    const [floor,spec,code,width,height,qty,pricing,override,price]=line.querySelectorAll('input,select')
     const flat=pricing.value==='Flat'
-    width.required=height.required=!flat
-    const sft=flat?0:height.value*width.value/90000*qty.value
+    const manual=override.value!==''
+    width.required=height.required=!flat && !manual
+    const mm2=height.value*width.value
+    const unit=mm2/90000
+    const calculated=flat?0:unit*qty.value
+    override.placeholder=calculated.toFixed(2)
+    const sft=manual?Number(override.value):calculated
     const amount=(flat?qty.value:sft)*price.value
     const n=index+1
     line.querySelector('.controls b').textContent=n
@@ -61,16 +67,17 @@ function refresh(){
       button.title=label+n
       button.setAttribute('aria-label',button.title)
     }
-    line.children[8].textContent=format(sft)
     line.children[10].textContent=format(amount)
     area+=sft
     sum+=amount
-    return {floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,price:+price.value,sft,amount}
+    return {floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,manual,price:+price.value,sft,amount}
   })
   $('count').textContent=items.length
   $('area').textContent=format(area)+' SFT'
   $('subtotal').textContent=money(sum)
-  $('total').textContent=money(sum+Number($('transport').value))
+  const gst=$('gst')
+  gst.placeholder=(Math.round((sum*0.18+Number.EPSILON)*100)/100).toFixed(2)
+  $('total').textContent=money(sum+Number($('transport').value)+Number(gst.value||gst.placeholder))
   $('status').textContent=''
   return items
 }
@@ -97,7 +104,7 @@ function init(){
     return
   }
   const d=template.defaults
-  for(const key of ['B3','H17','H18']) $(key).value=d[key]
+  for(const key of ['B3','address','B13','B14','gstin','H17','H18']) $(key).value=d[key]
   for(const [id,col] of [['subject','C'],['profile','H']]){
     $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
   }
@@ -123,7 +130,27 @@ $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()
   const fields={H16:Date.parse($('H16').value)/86400000+25569}
-  for(const id of ['B3','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
+  for(const id of ['B3','B13','B14','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
+  const address=$('address').value.trim()
+  if(!address){ $('address').focus(); return }
+  const parts=address.split(/\n+/)
+  // Split single-line addresses at word boundaries for the original three header rows.
+  if(parts.length===1 && address.length>48){
+    parts.length=0
+    let rest=address
+    while(rest.length>48 && parts.length<2){
+      const cut=rest.lastIndexOf(' ',48)
+      if(cut<=0) break
+      parts.push(rest.slice(0,cut))
+      rest=rest.slice(cut+1)
+    }
+    parts.push(rest)
+  }
+  fields.B6=parts[0]
+  fields.B7=parts[1]||''
+  fields.B8=parts.slice(2).join(' ')
+  fields.B10=$('gstin').value.trim()?'GSTIN: '+$('gstin').value.trim():''
+  const tax=$('gst').value===''?null:Number($('gst').value)
   if(!fields.C16 || items.some(item=>!item.spec)){
     $('status').textContent='Enter a customer name and a specification for each item.'
     return
@@ -138,9 +165,12 @@ $('quote').onsubmit=async event=>{
     }
     for(let i=0;i<4;i++) fields[col+(19+i)]=lines[i]||''
   }
+  const sections=['specifications','terms'].map(id=>$(id).value.split('\n')
+    .map(line=>line.trim()).filter(Boolean).map(line=>line
+      .replaceAll('[COMPANY]',()=>fields.B3).replaceAll('[PROFILE]',()=>fields.H19)))
   $('process').disabled=true
   try{
-    const blob=await workbook(fields,items,Number($('transport').value))
+    const blob=await workbook(fields,items,Number($('transport').value),tax,sections)
     const a=document.createElement('a')
     a.href=URL.createObjectURL(blob)
     a.download='Quotation - '+fields.C16.replace(/[\\/:*?"<>|]/g,'-')+' - '+$('H16').value+'.xlsx'

@@ -5,3 +5,7 @@ Run `python -m pip install openpyxl`, then `python prepare.py "/path/to/original
 The browser fills the formatted worksheet locally. Area uses the template divisor of 90,000 and includes quantity. Flat rates apply per piece. Totals use unrounded amounts. JSZip 3.10.1 is bundled under its MIT license.
 
 The setup script also creates a private, self-contained QuotationMaker.html. Open it directly in Chrome. It embeds the business template and should only be shared with intended users.
+
+The original Excel layout remains the base. The company name and address are editable in the header. Quotation settings include the company phones and GSTIN. Total SFT is the whole line's area. Clear a manual value to restore the dimension calculation. Flat prices use quantity regardless of area. GST defaults to 18% of the item subtotal before transport, rounded to two decimals. Entering zero or another amount overrides it. Manual values export as numbers and automatic values export as formulas.
+
+Review the editable specifications and terms before issuing a quote. The PDF cut off payment and window-gap wording. No final installment or penalty has been assumed. The first profile line and company name populate [PROFILE] and [COMPANY].
