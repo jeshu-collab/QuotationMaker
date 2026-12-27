@@ -1,5 +1,6 @@
 const $ = id=>document.getElementById(id)
 const paths={
+  edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-4 8-4t8 4v2',
   box:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
   reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
@@ -17,22 +18,30 @@ const format = n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
 const money = n=>'₹'+format(n)
 const list = $('rows')
 const labels = [...document.querySelectorAll('.head span')].map(s=>s.textContent)
-function addItem(){
+function addItem(before=null){
   const line=document.createElement('div')
   line.className='row'
   const field=(index,attrs)=>`<label><span>${labels[index]}</span><input aria-label="${labels[index]}" ${attrs}></label>`
-  line.innerHTML='<span></span>'+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
+  line.innerHTML=`<span class="controls">
+    <button type="button" class="insert">${icon('plus')}</button>
+    <button type="button" class="delete">${icon('trash',16)}</button>
+    <b></b></span>`+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
     field(3,'placeholder="SW"')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01" placeholder="0" required')).join('')+
     field(6,'type="number" min="1" required value="1"')+
     '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label><span></span>'+
     field(9,'type="number" step=".01" min="0" required placeholder="0.00"')+
-    '<strong></strong><button type="button" aria-label="Delete item">'+icon('trash')+'</button>'
-  line.querySelector('button').onclick=()=>{
+    '<strong></strong><div class="divider"><div class="menu">'+
+    '<button type="button" class="insert">'+icon('plus',16)+'Insert here</button>'+
+    '<button type="button" class="delete">'+icon('trash',15)+'<span></span></button></div></div>'
+  const insert=()=>addItem(line).querySelector('input').focus()
+  const remove=()=>{
     line.remove()
     if(!list.children.length) addItem()
     refresh()
   }
-  list.append(line)
+  line.querySelectorAll('.insert').forEach(button=>button.onclick=insert)
+  line.querySelectorAll('.delete').forEach(button=>button.onclick=remove)
+  list.insertBefore(line,before)
   refresh()
   return line
 }
@@ -44,7 +53,14 @@ function refresh(){
     width.required=height.required=!flat
     const sft=flat?0:height.value*width.value/90000*qty.value
     const amount=(flat?qty.value:sft)*price.value
-    line.children[0].textContent=index+1
+    const n=index+1
+    line.querySelector('.controls b').textContent=n
+    line.querySelector('.divider span').textContent='Delete row '+n
+    for(const [action,label] of [['insert','Insert before row '],['delete','Delete row ']]){
+      const button=line.querySelector('.controls .'+action)
+      button.title=label+n
+      button.setAttribute('aria-label',button.title)
+    }
     line.children[8].textContent=format(sft)
     line.children[10].textContent=format(amount)
     area+=sft
@@ -69,7 +85,7 @@ function init(){
     return
   }
   const d=template.defaults
-  for(const key of ['H17','H18']) $(key).value=d[key]
+  for(const key of ['B3','H17','H18']) $(key).value=d[key]
   for(const [id,col] of [['subject','C'],['profile','H']]){
     $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
   }
@@ -90,7 +106,7 @@ $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()
   const fields={H16:Date.parse($('H16').value)/86400000+25569}
-  for(const id of ['C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
+  for(const id of ['B3','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
   if(!fields.C16 || items.some(item=>!item.spec)){
     $('status').textContent='Enter a customer name and a specification for each item.'
     return

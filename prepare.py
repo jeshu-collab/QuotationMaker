@@ -8,7 +8,7 @@ book = load_workbook(sys.argv[1])
 sheet = book.active
 assert sheet['K49'].value == '=SUM(K47:K48)' and sheet['D26'].value == 'SPECIFICATIONS'
 defaults = {cell: sheet[cell].value for cell in
-            'H17 H18 C19 C20 C21 C22 H19 H20 H21 H22'.split()}
+            'B3 H17 H18 C19 C20 C21 C22 H19 H20 H21 H22'.split()}
 for row in sheet.iter_rows(min_row=27, max_row=46, min_col=2, max_col=11):
     for cell in row:
         cell.value = None

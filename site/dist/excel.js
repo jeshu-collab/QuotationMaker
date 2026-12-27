@@ -5,23 +5,26 @@ async function workbook(fields, items, transport) {
   const xml = new DOMParser().parseFromString(await zip.file(path).async('string'),'application/xml')
   const node = tag => xml.createElementNS(xml.documentElement.namespaceURI,tag)
   const row = n => xml.querySelector('row[r="'+n+'"]')
-  const extra = Math.max(0,items.length-20)
+  const extra = items.length-20
   function move(line,n) {
     line.setAttribute('r',n)
     for(const cell of line.children) cell.setAttribute('r',cell.getAttribute('r').replace(/\d+$/,n))
   }
   if(extra) {
-    for(let n=49;n>=47;n--) move(row(n),n+extra)
+    // Keep the three original summary rows intact as the item block changes size.
+    const summary = [47,48,49].map(row)
     const last = row(46)
+    for(let n=46;n>46+extra;n--) row(n).remove()
     for(let i=1;i<=extra;i++) {
       const copy = last.cloneNode(true)
       move(copy,46+i)
-      last.parentNode.insertBefore(copy,row(47+extra))
+      last.parentNode.insertBefore(copy,summary[0])
     }
+    summary.forEach((line,i)=>move(line,47+i+extra))
     xml.querySelector('dimension').setAttribute('ref','B2:K'+(49+extra))
-    const meta = 'xl/workbook.xml'
-    zip.file(meta,(await zip.file(meta).async('string')).replace('$L$51',()=>'$L$'+(51+extra)))
   }
+  const meta = 'xl/workbook.xml'
+  zip.file(meta,(await zip.file(meta).async('string')).replace('$L$51',()=>'$L$'+(49+extra)))
   const cells = new Map([...xml.getElementsByTagName('c')].map(c=>[c.getAttribute('r'),c]))
   function put(ref,value,formula) {
     const c = cells.get(ref)
