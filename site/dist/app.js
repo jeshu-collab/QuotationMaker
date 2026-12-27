@@ -46,19 +46,19 @@ document.addEventListener('invalid',event=>{
   const details=event.target.closest('details')
   if(details) details.open=true
 },true)
-function addItem(before=null){
+function addItem(before=null,batch=false){
   const line=document.createElement('div')
   line.className='row'
   const field=(index,attrs)=>`<label><span>${labels[index]}</span><input aria-label="${labels[index]}" ${attrs}></label>`
   line.innerHTML=`<span class="controls">
     <button type="button" class="insert">${icon('plus')}</button>
     <button type="button" class="delete">${icon('trash',16)}</button>
-    <b></b><button class="item-toggle" type="button" aria-expanded="true"><span class="item-name"></span><span class="item-cost"></span>${icon('down')}</button></span>`+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
-    field(3,'placeholder="SW"')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01" placeholder="0" required')).join('')+
-    field(6,'type="number" min="1" required value="1"')+
-    '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label>'+
-    field(8,'class="calculated" type="number" min="0" step="any" placeholder="0.00"')+
-    field(9,'type="number" step=".01" min="0" required placeholder="0.00"')+
+    <b></b><button class="item-toggle" type="button" aria-expanded="true"><span class="item-name"></span><span class="item-cost"></span>${icon('down')}</button></span>`+field(1,'')+field(2,'required')+
+    field(3,'')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01"  required')).join('')+
+    field(6,'type="number" min="1"')+
+    '<label><span>Pricing</span><select aria-label="Pricing"><option value=""></option><option>Per SFT</option><option>Flat</option></select></label>'+
+    field(8,'class="calculated" type="number" min="0" step="any" ')+
+    field(9,'type="number" step=".01" min="0" required ')+
     '<strong></strong><div class="divider"><div class="menu">'+
     '<button type="button" class="insert">'+icon('plus',16)+'Insert here</button>'+
     '<button type="button" class="delete">'+icon('trash',15)+'<span></span></button></div></div>'
@@ -80,7 +80,7 @@ function addItem(before=null){
   if(!before && list.children.length) setFolded(line,true)
   list.insertBefore(line,before)
   layoutLine(line)
-  refresh()
+  if(!batch) refresh()
   return line
 }
 function gstAmount(sum,tax){
@@ -94,15 +94,22 @@ function refresh(){
     const manual=override.value!==''
     const visible=el=>!el.parentElement.hidden
     for(const input of [floor,spec,code,width,height,qty,pricing,override,price]) input.disabled=!visible(input)
-    spec.required=visible(spec)
-    width.required=!flat && !manual && visible(width)
-    height.required=!flat && !manual && visible(height)
-    price.required=visible(price)
-    override.required=!flat && visible(override) && ((!visible(width) && !width.value) || (!visible(height) && !height.value))
+    // Validate only populated rows, including manual zero prices and custom text.
+    const extras=[...line.querySelectorAll('.extra')].filter(visible)
+    const used=[floor,spec,code,width,height,qty,override,price,...extras].some(el=>
+      visible(el) && (el.value.trim()!=='' || el.validity.badInput)
+    ) || (visible(pricing) && pricing.value!=='')
+    line.classList.toggle('unused',!used)
+    qty.required=used && visible(qty)
+    spec.required=used && visible(spec)
+    width.required=used && !flat && !manual && visible(width)
+    height.required=used && !flat && !manual && visible(height)
+    price.required=used && visible(price)
+    override.required=used && !flat && visible(override) && ((!visible(width) && !width.value) || (!visible(height) && !height.value))
     const mm2=height.value*width.value
     const unit=mm2/90000
     const calculated=flat?0:unit*qty.value
-    override.placeholder=calculated.toFixed(2)
+    override.placeholder=used?calculated.toFixed(2):''
     const sft=manual?Number(override.value):calculated
     const amount=(flat?qty.value:sft)*price.value
     const n=index+1
@@ -113,17 +120,18 @@ function refresh(){
       button.title=label+n
       button.setAttribute('aria-label',button.title)
     }
-    line.children[10].textContent=format(amount)
+    line.children[10].textContent=used?format(amount):''
     const name=visible(spec)&&spec.value.trim()||'Item'
     line.querySelector('.item-name').textContent=n+'. '+name
     line.querySelector('.item-cost').textContent=line.children[10].hidden?'':money(amount)
+    if(!used) return null
     area+=sft
     sum+=amount
-    const custom=Object.fromEntries([...line.querySelectorAll('.extra')].map(el=>[el.dataset.key,el.value.trim()]))
+    const custom=Object.fromEntries(extras.map(el=>[el.dataset.key,el.value.trim()]))
     return {custom,floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,manual,price:+price.value,sft,amount}
-  })
+  }).filter(Boolean)
   updateFoldButton()
-  $('count').textContent=items.length
+  $('count').textContent=items.length+' / '+list.children.length
   $('area').textContent=format(area)+' SFT'
   $('subtotal').textContent=money(sum)
   const gst=$('gst')
@@ -163,7 +171,8 @@ function init(){
     $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
   }
   Array.from($('quote').elements).forEach(uppercase)
-  addItem()
+  for(let i=0;i<20;i++) addItem(null,true)
+  refresh()
 }
 $('reset').onclick=()=>{if(confirm('Clear this quotation and start again?')) init()}
 // The company field belongs to the form but sits outside it in the header.
@@ -174,6 +183,16 @@ function handleEntry(e){
   // The original sales contact is the primary phone until edited independently.
   if(el.id==='H18') el.dataset.linked='false'
   if(el.id==='B13' && $('H18').dataset.linked==='true') $('H18').value=el.value
+  const item=el.closest('#rows .row')
+  if(item){
+    const pricing=item.querySelector('select')
+    const qty=item.querySelector('[data-key="qty"] input')
+    if(el===qty || el===pricing) el.dataset.manual=el.value?'yes':''
+    const entered=[...item.querySelectorAll('input,select')].some(field=>
+      (field!==qty && field!==pricing || field.dataset.manual) && field.value.trim())
+    if(!pricing.dataset.manual) pricing.value=entered?(pricing.value||'Per SFT'):''
+    if(!qty.dataset.manual && el!==qty) qty.value=entered?'1':''
+  }
   if(el.parentElement.dataset.key==='code'){
     const row=el.closest('.row')
     const code=el.value.trim().toUpperCase()
@@ -195,6 +214,16 @@ viewer.onclose=()=>{
 $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()
+  if(!items.length){
+    const first=list.firstElementChild
+    setFolded(first,false)
+    updateFoldButton()
+    first.querySelector('label:not([hidden]) input')?.focus()
+    $('status').textContent='Enter at least one line item before exporting.'
+    $('status').scrollIntoView?.({block:'nearest'})
+    return
+  }
+  if(!$('quote').reportValidity()) return
   const fields={H16:Date.parse($('H16').value)/86400000+25569}
   for(const id of ['B1','B3','B13','B14','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
   const address=$('address').value.trim()
@@ -218,7 +247,7 @@ $('quote').onsubmit=async event=>{
   fields.B10=$('gstin').value.trim()?'GSTIN: '+$('gstin').value.trim():''
   const tax=$('gst').value===''?null:Number($('gst').value)
   if(!fields.C16 || columns.some(c=>c.key==='spec' && !c.removed) && items.some(item=>!item.spec)){
-    const invalid=[...list.children].find((line,i)=>!items[i].spec)
+    const invalid=[...list.querySelectorAll('.row:not(.unused)')].find((line,i)=>!items[i].spec)
     if(invalid){setFolded(invalid,false);updateFoldButton()}
     $('status').textContent='Enter a customer name and a specification for each item.'
     if(!fields.C16) $('C16').focus()

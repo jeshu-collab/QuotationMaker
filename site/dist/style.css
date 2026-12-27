@@ -288,3 +288,16 @@ header .flex{flex-wrap:wrap}.phones{order:4;flex-direction:row;flex-basis:100%;g
   .item-cost{grid-row:2;grid-column:1;text-align:left}
   .controls .item-toggle svg{grid-area:1/2/3/3}
 }
+
+.row-help{margin:6px 0 0}
+.unused .item-cost{visibility:hidden}
+@media(max-width:700px){.items h2{font-size:16px}.items small{font-size:12px;white-space:nowrap}}
+.unused .calculated{background:white;border-color:#cfd8e6}
+.signout{flex:none}
+.signout button{color:#2156ad;min-height:44px}
+@media(max-width:700px){
+  header .flex:has(.signout){grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+  header:has(.signout) .address,header:has(.signout) .phones{grid-column:1/-1}
+  header:has(.signout) button{font-size:13px}
+  header:has(.signout) #reset i{display:none}
+}

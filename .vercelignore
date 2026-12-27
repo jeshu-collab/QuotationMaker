@@ -1,0 +1,12 @@
+.env*
+*.xlsx
+*.pdf
+QuotationMaker.html
+site/dist/template.js
+site/dist/vfs_fonts.js
+site/dist/pdfmake.min.js
+node_modules
+site/.openai
+prepare.py
+trial.js
+__pycache__

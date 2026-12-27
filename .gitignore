@@ -9,3 +9,8 @@ __pycache__/
 /node_modules/
 /site/dist/pdfmake.min.js
 /site/dist/vfs_fonts.js
+
+/.vercel/
+.env*
+/public/pdfmake.min.js
+/public/vfs_fonts.js

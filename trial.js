@@ -12,7 +12,7 @@ const sampleRows=[
   ['1F','VENTILATOR','VT',600,600,2,1400]
 ]
 sampleRows.forEach((values,i)=>{
-  const line=i ? addItem() : list.firstElementChild
+  const line=list.children[i]
   line.querySelectorAll('input:not(.calculated)').forEach((input,j)=>input.value=values[j])
   line.querySelector('select').value=values[2]==='VT'?'Flat':'Per SFT'
 })
