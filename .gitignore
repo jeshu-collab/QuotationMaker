@@ -1,0 +1,6 @@
+*.xlsx
+site/dist/template.js
+site/.openai/
+site/.git/
+*.html.local
+__pycache__/
