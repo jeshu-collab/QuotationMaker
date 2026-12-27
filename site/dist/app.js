@@ -104,7 +104,6 @@ function init(){
   Array.from($('quote').elements).forEach(uppercase)
   addItem()
 }
-$('add').onclick=()=>addItem().querySelector('input').focus()
 $('reset').onclick=()=>{if(confirm('Clear this quotation and start again?')) init()}
 // The company field belongs to the form but sits outside it in the header.
 function handleEntry(e){
