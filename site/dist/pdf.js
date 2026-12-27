@@ -1,6 +1,6 @@
 // Convert this template's first worksheet locally. Read cached Excel formula
 // results, so the PDF never has a separate pricing or tax calculation.
-async function quotationPDF(xlsx){
+async function quotationPDF(xlsx,preview=false){
   const zip=await JSZip.loadAsync(xlsx)
   async function read(path){
     const source=await zip.file('xl/'+path+'.xml').async('string')
@@ -102,6 +102,7 @@ async function quotationPDF(xlsx){
     body.push(line)
     heights.push(height)
   }
+  if(preview) renderWorksheet(body,columns,heights)
   const doc={
     pageSize:'A4',pageMargins:[30,28,30,28],
     content:[{
@@ -113,4 +114,51 @@ async function quotationPDF(xlsx){
     }]
   }
   return new Promise(resolve=>pdfMake.createPdf(doc).getBlob(resolve))
+}
+
+// Mobile browsers often cannot display PDF blobs inside iframes. Use the
+// same worksheet model to show a continuous, zoomable preview on touch screens.
+function renderWorksheet(body,columns,heights){
+  const host=document.getElementById('sheetPreview')
+  const table=document.createElement('table')
+  const group=document.createElement('colgroup')
+  table.appendChild(group)
+  const total=columns.reduce((a,b)=>a+b,0)
+  columns.forEach(width=>{
+    const col=document.createElement('col')
+    col.style.width=100*width/total+'%'
+    group.appendChild(col)
+  })
+  body.forEach((row,index)=>{
+    const tr=table.insertRow()
+    tr.style.height=heights[index]/5.34+'cqw'
+    for(const cell of row){
+      if(!cell.colSpan) continue
+      const td=tr.insertCell()
+      td.colSpan=cell.colSpan
+      td.textContent=cell.text
+      Object.assign(td.style,{
+        fontSize:cell.fontSize/5.34+'cqw',fontWeight:cell.bold?'700':'400',
+        textAlign:cell.alignment,color:cell.color,backgroundColor:cell.fillColor||'',
+        textDecoration:cell.decoration||'none'
+      })
+      ;['Left','Top','Right','Bottom'].forEach((edge,i)=>{
+        if(cell.border[i]) td.style['border'+edge]='1px solid '+cell.borderColor[i]
+      })
+    }
+  })
+  const page=document.createElement('div')
+  page.appendChild(table)
+  host.replaceChildren(page)
+  let zoom=1
+  function resize(next){
+    zoom=Math.min(4,Math.max(1,next))
+    page.style.width=zoom*100+'%'
+    document.getElementById('zoomOut').disabled=zoom===1
+    document.getElementById('zoomIn').disabled=zoom===4
+  }
+  document.getElementById('zoomOut').onclick=()=>resize(zoom-0.5)
+  document.getElementById('zoomIn').onclick=()=>resize(zoom+0.5)
+  document.getElementById('zoomFit').onclick=()=>resize(1)
+  resize(1)
 }

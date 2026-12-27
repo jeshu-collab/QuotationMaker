@@ -4,8 +4,9 @@
 <link rel="stylesheet" href="style.css">
 <header><div class="wrap flex">
 <div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="#2357dc"><path d="M1 8 17 1v36L1 30zm4 3v16l8 3V8zM20 1l15 7v22l-15 7zm4 7v9h7v-6zm0 13v9l7-3v-6z" fill-rule="evenodd"/></svg><label class="company" title="Edit company name"><input id="B3" form="quote" aria-label="Company name" placeholder="Company name" required pattern=".*\S.*" maxlength="90"><i data-icon="edit"></i></label></div>
+<button type="button" id="companyToggle" aria-expanded="false" aria-controls="address companyPhones">Company details <i data-icon="down"></i></button>
 <label class="address">Company address<textarea form="quote" id="address" rows="3" maxlength="350" placeholder="Enter company address" required></textarea></label>
-<div class="phones"><label>Company phone<input id="B13" type="tel" form="quote"></label><label>Alternate phone<input id="B14" type="tel" form="quote"></label></div>
+<div class="phones" id="companyPhones"><label>Company phone<input id="B13" type="tel" form="quote"></label><label>Alternate phone<input id="B14" type="tel" form="quote"></label></div>
 <button id="reset"><i data-icon="reset"></i> Clear form</button></div></header>
 <main class="wrap">
 <form id="quote">
@@ -15,8 +16,8 @@
 </label>
 <div class="flex title"><h1>New quotation</h1><div class="downloads">
 <button class="primary" id="preview" type="submit"><i data-icon="eye"></i>Preview</button>
-<button class="primary" id="process" type="submit"><i data-icon="download"></i>Download Excel</button>
-<button class="primary" id="pdf" type="submit"><i data-icon="download"></i>Download PDF</button>
+<button class="primary" id="process" aria-label="Download Excel" type="submit"><i data-icon="download"></i><span><span>Download </span>Excel</span></button>
+<button class="primary" id="pdf" aria-label="Download PDF" type="submit"><i data-icon="download"></i><span><span>Download </span>PDF</span></button>
 </div></div>
 <section>
 <div class="flex"><h2><i data-icon="user"></i>Customer details</h2><label class="date">Offer date<input type="date" id="H16" required></label></div>
@@ -46,6 +47,7 @@
 <button type="button" id="insertColumn">+ Insert column</button>
 <button type="button" id="deleteColumn"></button>
 </div>
+<button type="button" id="foldItems" aria-controls="rows">Collapse all</button>
 <div class="table"><div id="sheetGrid"><div class="row head"></div>
 <div id="rows"></div></div></div>
 <div class="bottom"><div><div class="area"><i data-icon="ruler"></i>Total area <b id="area"></b></div>
@@ -82,6 +84,10 @@ This price proposal is based on architectural drawings and dimensions provided t
 <div class="flex"><h2 id="preview-title">Quotation preview</h2>
 <a id="openPdf" target="_blank" rel="noopener">Open PDF</a>
 <button id="closePreview" autofocus>Close ×</button></div>
+<div id="mobilePreview">
+<div class="zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit">Fit width</button><button id="zoomIn" aria-label="Zoom in">+</button></div>
+<div id="sheetPreview" tabindex="0" aria-label="Scrollable quotation preview"></div>
+</div>
 <iframe title="Quotation PDF"></iframe>
 </dialog>
 <script src="jszip.min.js"></script><script src="template.js"></script><script src="excel.js"></script><script src="pdfmake.min.js"></script><script src="vfs_fonts.js"></script><script src="pdf.js"></script><script src="columns.js"></script><script src="app.js"></script></html>

@@ -19,6 +19,33 @@ const format = n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
 const money = n=>'₹'+format(n)
 const list = $('rows')
 const labels = baseColumns.map(c=>c.label)
+function setFolded(line,folded){
+  line.classList.toggle('folded',folded)
+  line.querySelector('.item-toggle').setAttribute('aria-expanded',String(!folded))
+}
+function updateFoldButton(){
+  const expanded=list.querySelector('.row:not(.folded)')
+  $('foldItems').textContent=expanded?'Collapse all':'Expand all'
+  $('foldItems').hidden=list.children.length<2
+}
+$('foldItems').onclick=()=>{
+  const fold=Boolean(list.querySelector('.row:not(.folded)'))
+  for(const line of list.children) setFolded(line,fold)
+  updateFoldButton()
+}
+function showCompany(open){
+  $('companyToggle').setAttribute('aria-expanded',String(open))
+  document.querySelector('header').classList.toggle('expanded',open)
+}
+$('companyToggle').onclick=()=>showCompany($('companyToggle').getAttribute('aria-expanded')!=='true')
+// Reveal collapsed invalid inputs before native form validation tries to focus them.
+document.addEventListener('invalid',event=>{
+  const line=event.target.closest('#rows .row')
+  if(line){setFolded(line,false);updateFoldButton()}
+  if(event.target.closest('header')) showCompany(true)
+  const details=event.target.closest('details')
+  if(details) details.open=true
+},true)
 function addItem(before=null){
   const line=document.createElement('div')
   line.className='row'
@@ -26,7 +53,7 @@ function addItem(before=null){
   line.innerHTML=`<span class="controls">
     <button type="button" class="insert">${icon('plus')}</button>
     <button type="button" class="delete">${icon('trash',16)}</button>
-    <b></b></span>`+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
+    <b></b><button class="item-toggle" type="button" aria-expanded="true"><span class="item-name"></span><span class="item-cost"></span>${icon('down')}</button></span>`+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
     field(3,'placeholder="SW"')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01" placeholder="0" required')).join('')+
     field(6,'type="number" min="1" required value="1"')+
     '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label>'+
@@ -35,7 +62,14 @@ function addItem(before=null){
     '<strong></strong><div class="divider"><div class="menu">'+
     '<button type="button" class="insert">'+icon('plus',16)+'Insert here</button>'+
     '<button type="button" class="delete">'+icon('trash',15)+'<span></span></button></div></div>'
-  const insert=()=>addItem(line).querySelector('label:not([hidden]) input')?.focus()
+  line.querySelector('.item-toggle').onclick=()=>{
+    setFolded(line,!line.classList.contains('folded'))
+    updateFoldButton()
+  }
+  const insert=()=>{
+    const added=addItem(line)
+    added.querySelector('label:not([hidden]) input')?.focus()
+  }
   const remove=()=>{
     line.remove()
     if(!list.children.length) addItem()
@@ -43,6 +77,7 @@ function addItem(before=null){
   }
   line.querySelectorAll('.insert').forEach(button=>button.onclick=insert)
   line.querySelectorAll('.delete').forEach(button=>button.onclick=remove)
+  if(!before && list.children.length) setFolded(line,true)
   list.insertBefore(line,before)
   layoutLine(line)
   refresh()
@@ -79,11 +114,15 @@ function refresh(){
       button.setAttribute('aria-label',button.title)
     }
     line.children[10].textContent=format(amount)
+    const name=visible(spec)&&spec.value.trim()||'Item'
+    line.querySelector('.item-name').textContent=n+'. '+name
+    line.querySelector('.item-cost').textContent=line.children[10].hidden?'':money(amount)
     area+=sft
     sum+=amount
     const custom=Object.fromEntries([...line.querySelectorAll('.extra')].map(el=>[el.dataset.key,el.value.trim()]))
     return {custom,floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,manual,price:+price.value,sft,amount}
   })
+  updateFoldButton()
   $('count').textContent=items.length
   $('area').textContent=format(area)+' SFT'
   $('subtotal').textContent=money(sum)
@@ -107,6 +146,7 @@ function uppercase(el){
 }
 function init(){
   $('quote').reset()
+  showCompany(false)
   list.replaceChildren()
   resetColumns()
   const now=new Date()
@@ -149,6 +189,7 @@ $('closePreview').onclick=()=>viewer.close()
 viewer.onclose=()=>{
   URL.revokeObjectURL(frame.src)
   frame.removeAttribute('src')
+  $('sheetPreview').replaceChildren()
   $('openPdf').removeAttribute('href')
 }
 $('quote').onsubmit=async event=>{
@@ -157,7 +198,7 @@ $('quote').onsubmit=async event=>{
   const fields={H16:Date.parse($('H16').value)/86400000+25569}
   for(const id of ['B1','B3','B13','B14','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
   const address=$('address').value.trim()
-  if(!address){ $('address').focus(); return }
+  if(!address){ showCompany(true); $('address').focus(); return }
   const parts=address.split(/\n+/)
   // Split single-line addresses at word boundaries for the original three header rows.
   if(parts.length===1 && address.length>48){
@@ -177,7 +218,11 @@ $('quote').onsubmit=async event=>{
   fields.B10=$('gstin').value.trim()?'GSTIN: '+$('gstin').value.trim():''
   const tax=$('gst').value===''?null:Number($('gst').value)
   if(!fields.C16 || columns.some(c=>c.key==='spec' && !c.removed) && items.some(item=>!item.spec)){
+    const invalid=[...list.children].find((line,i)=>!items[i].spec)
+    if(invalid){setFolded(invalid,false);updateFoldButton()}
     $('status').textContent='Enter a customer name and a specification for each item.'
+    if(!fields.C16) $('C16').focus()
+    else invalid?.querySelector('[data-key="spec"] input')?.focus()
     return
   }
   for(const [id,col] of [['subject','C'],['profile','H']]){
@@ -198,10 +243,11 @@ $('quote').onsubmit=async event=>{
   $('preview').disabled=$('process').disabled=$('pdf').disabled=true
   try{
     const xlsx=await workbook(fields,items,Number($('transport').value),tax,sections,exportColumns())
-    const blob=pdf?await quotationPDF(xlsx):xlsx
+    const blob=pdf?await quotationPDF(xlsx,preview):xlsx
     if(preview){
       frame.src=$('openPdf').href=URL.createObjectURL(blob)
       viewer.showModal()
+      $('sheetPreview').scrollTo?.(0,0)
       return
     }
     const a=document.createElement('a')
