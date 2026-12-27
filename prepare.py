@@ -21,3 +21,13 @@ book.save(buf)
 asset = dict(defaults=defaults, data=base64.b64encode(buf.getvalue()).decode())
 Path(__file__).with_name('site').joinpath('dist/template.js').write_text(
     'const template = ' + json.dumps(asset) + ';\n')
+
+# Bundle a portable copy for use on another computer without a web server.
+dist = Path(__file__).with_name('site') / 'dist'
+page = (dist / 'index.html').read_text()
+page = page.replace('<link rel="stylesheet" href="style.css">',
+                    '<style>' + (dist / 'style.css').read_text() + '</style>')
+for script in ['jszip.min.js', 'template.js', 'excel.js', 'app.js']:
+    page = page.replace(f'<script src="{script}"></script>',
+                        '<script>' + (dist / script).read_text() + '</script>')
+(dist.parent.parent / 'QuotationMaker.html').write_text(page)

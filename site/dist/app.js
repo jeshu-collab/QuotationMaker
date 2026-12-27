@@ -1,0 +1,120 @@
+const $ = id=>document.getElementById(id)
+const paths={
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-4 8-4t8 4v2',
+  box:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+  reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',
+  sliders:'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
+  down:'m6 9 6 6 6-6',plus:'M5 12h14M12 5v14',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  ruler:'M2 15 15 2l7 7L9 22zM6 11l3 3m1-7 3 3m1-7 3 3',
+  trash:'M3 6h18m-15 0 1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7'
+}
+function icon(key,size=18){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]}"/></svg>`
+}
+document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.icon,i.closest('h2')?22:18))
+const format = n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
+const money = n=>'₹'+format(n)
+const list = $('rows')
+const labels = [...document.querySelectorAll('.head span')].map(s=>s.textContent)
+function addItem(){
+  const line=document.createElement('div')
+  line.className='row'
+  const field=(index,attrs)=>`<label><span>${labels[index]}</span><input aria-label="${labels[index]}" ${attrs}></label>`
+  line.innerHTML='<span></span>'+field(1,'placeholder="GF"')+field(2,'placeholder="e.g. Kitchen" required')+
+    field(3,'placeholder="SW"')+[4,5].map(i=>field(i,'type="number" step="any" min="0.01" placeholder="0" required')).join('')+
+    field(6,'type="number" min="1" required value="1"')+
+    '<label><span>Pricing</span><select aria-label="Pricing"><option>Per SFT</option><option>Flat</option></select></label><span></span>'+
+    field(9,'type="number" step=".01" min="0" required placeholder="0.00"')+
+    '<strong></strong><button type="button" aria-label="Delete item">'+icon('trash')+'</button>'
+  line.querySelector('button').onclick=()=>{
+    line.remove()
+    if(!list.children.length) addItem()
+    refresh()
+  }
+  list.append(line)
+  refresh()
+  return line
+}
+function refresh(){
+  let sum=0, area=0
+  const items=[...list.children].map((line,index)=>{
+    const [floor,spec,code,width,height,qty,pricing,price]=line.querySelectorAll('input,select')
+    const flat=pricing.value==='Flat'
+    width.required=height.required=!flat
+    const sft=flat?0:height.value*width.value/90000*qty.value
+    const amount=(flat?qty.value:sft)*price.value
+    line.children[0].textContent=index+1
+    line.children[8].textContent=format(sft)
+    line.children[10].textContent=format(amount)
+    area+=sft
+    sum+=amount
+    return {floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,price:+price.value,sft,amount}
+  })
+  $('count').textContent=items.length
+  $('area').textContent=format(area)+' SFT'
+  $('subtotal').textContent=money(sum)
+  $('total').textContent=money(sum+Number($('transport').value))
+  $('status').textContent=''
+  return items
+}
+function init(){
+  $('quote').reset()
+  list.replaceChildren()
+  const now=new Date()
+  $('H16').value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  if(typeof template==='undefined'){
+    $('status').textContent='Missing private template. Run prepare.py with the original workbook.'
+    $('process').disabled=true
+    return
+  }
+  const d=template.defaults
+  for(const key of ['H17','H18']) $(key).value=d[key]
+  for(const [id,col] of [['subject','C'],['profile','H']]){
+    $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
+  }
+  addItem()
+}
+$('add').onclick=()=>addItem().querySelector('input').focus()
+$('reset').onclick=()=>{if(confirm('Clear this quotation and start again?')) init()}
+$('quote').oninput=e=>{
+  const el=e.target
+  if(el.getAttribute('aria-label')==='Code'){
+    const row=el.closest('.row')
+    const code=el.value.trim().toUpperCase()
+    if(['SW','FX','VT'].includes(code)) row.querySelector('select').value=code==='VT'?'Flat':'Per SFT'
+  }
+  refresh()
+}
+$('quote').onsubmit=async event=>{
+  event.preventDefault()
+  const items=refresh()
+  const fields={H16:Date.parse($('H16').value)/86400000+25569}
+  for(const id of ['C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
+  if(!fields.C16 || items.some(item=>!item.spec)){
+    $('status').textContent='Enter a customer name and a specification for each item.'
+    return
+  }
+  for(const [id,col] of [['subject','C'],['profile','H']]){
+    const lines=$(id).value.split('\n')
+    if(lines.length>4){
+      document.querySelector('details').open=true
+      $(id).focus()
+      alert('Use up to four lines for the '+id+'.')
+      return
+    }
+    for(let i=0;i<4;i++) fields[col+(19+i)]=lines[i]||''
+  }
+  $('process').disabled=true
+  try{
+    const blob=await workbook(fields,items,Number($('transport').value))
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(blob)
+    a.download='Quotation - '+fields.C16.replace(/[\\/:*?"<>|]/g,'-')+' - '+$('H16').value+'.xlsx'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    $('status').textContent='Quotation ready. Check your downloads for the Excel file.'
+  } catch(error){$('status').textContent='Could not create workbook. '+error.message}
+  finally{$('process').disabled=false}
+}
+init()

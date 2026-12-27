@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quotation Maker · Urban Frame Infra</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap flex">
+<div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="#2357dc"><path d="M1 8 17 1v36L1 30zm4 3v16l8 3V8zM20 1l15 7v22l-15 7zm4 7v9h7v-6zm0 13v9l7-3v-6z" fill-rule="evenodd"/></svg> Urban Frame Infra</div>
+<button id="reset"><i data-icon="reset"></i> Clear form</button></div></header>
+<main class="wrap">
+<form id="quote">
+<div class="flex title"><h1>New quotation</h1><button class="primary" id="process"><i data-icon="download"></i>Process &amp; download XLSX</button></div>
+<section>
+<div class="flex"><h2><i data-icon="user"></i>Customer details</h2><label class="date">Offer date<input type="date" id="H16" required></label></div>
+<div class="grid">
+<label>Customer name<input id="C16" placeholder="Enter full name" required maxlength="90"></label>
+<label>Contact number<input id="C17" type="tel" placeholder="Enter phone number"></label>
+<label>Site location<input id="C18" placeholder="Enter site address"></label>
+</div>
+<details><summary><i data-icon="sliders"></i>Quotation settings <i data-icon="down"></i></summary>
+<div class="grid">
+<label>Project heading<input id="E25" placeholder="Optional site heading"></label>
+<label>Sales executive<input id="H17"></label><label>Sales contact<input id="H18"></label>
+<label>Subject · up to 4 lines<textarea id="subject" rows="4"></textarea></label>
+<label>Profile · up to 4 lines<textarea id="profile" rows="4"></textarea></label></div></details>
+</section>
+<section class="items">
+<div class="flex"><h2><i data-icon="box"></i>Line items <small id="count"></small></h2><button class="add" type="button" id="add"><i data-icon="plus"></i>Add item</button></div>
+<div class="table"><div class="row head"><span>#</span><span>Floor</span><span>Specification</span><span>Code</span><span>Width (mm)</span><span>Height (mm)</span><span>Qty</span><span>Pricing</span><span>SFT</span><span>Price (₹)</span><span>Amount (₹)</span></div>
+<div id="rows"></div></div>
+<div class="bottom"><div class="area"><i data-icon="ruler"></i>Total area <b id="area"></b></div>
+<div class="bill"><div>Subtotal <strong id="subtotal"></strong></div><label>Transport (₹)<input id="transport" type="number" min="0" step=".01" placeholder="0.00"></label><div class="grand">Grand total <output id="total"></output></div></div></div>
+</section>
+<p id="status" role="status"></p>
+</form></main>
+<script src="jszip.min.js"></script><script src="template.js"></script><script src="excel.js"></script><script src="app.js"></script></html>
