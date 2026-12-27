@@ -35,9 +35,19 @@
 <label>Profile · up to 4 lines<textarea id="profile" rows="4"></textarea></label></div></details>
 </section>
 <section class="items">
-<div class="flex"><h2><i data-icon="box"></i>Line items <small id="count"></small></h2></div>
-<div class="table"><div class="row head"><span>#</span><span>Floor</span><span>Specification</span><span>Code</span><span>Width (mm)</span><span>Height (mm)</span><span>Qty</span><span>Pricing</span><span>Total SFT</span><span>Price (₹)</span><span>Amount (₹)</span></div>
-<div id="rows"></div></div>
+<div class="flex"><h2><i data-icon="box"></i>Line items <small id="count"></small></h2>
+<button type="button" id="manage"><i data-icon="sliders"></i>Columns</button></div>
+<dialog id="columnEditor" aria-labelledby="columnTitle">
+<div class="flex"><h2 id="columnTitle">Columns</h2><button type="button" id="doneColumns">Done</button></div>
+<p class="hint">Rename headings or insert a text column with +. Removed columns keep their values for calculations until you clear the form.</p>
+<div id="columnList"></div>
+</dialog>
+<div id="columnMenu" hidden>
+<button type="button" id="insertColumn">+ Insert column</button>
+<button type="button" id="deleteColumn"></button>
+</div>
+<div class="table"><div id="sheetGrid"><div class="row head"></div>
+<div id="rows"></div></div></div>
 <div class="bottom"><div><div class="area"><i data-icon="ruler"></i>Total area <b id="area"></b></div>
 <p class="hint">Type over Total SFT or GST to set a fixed value.<br>Clear the field to restore the calculation.</p></div>
 <div class="bill"><div>Subtotal <strong id="subtotal"></strong></div><label>Transport (₹)<input id="transport" type="number" min="0" step=".01" placeholder="0.00"></label><label>GST 18% (₹)<input id="gst" class="calculated" type="number" min="0" step=".01" aria-label="GST 18%" placeholder="0.00"></label><div class="grand">Grand total <output id="total"></output></div></div></div>
@@ -74,4 +84,4 @@ This price proposal is based on architectural drawings and dimensions provided t
 <button id="closePreview" autofocus>Close ×</button></div>
 <iframe title="Quotation PDF"></iframe>
 </dialog>
-<script src="jszip.min.js"></script><script src="template.js"></script><script src="excel.js"></script><script src="pdfmake.min.js"></script><script src="vfs_fonts.js"></script><script src="pdf.js"></script><script src="app.js"></script></html>
+<script src="jszip.min.js"></script><script src="template.js"></script><script src="excel.js"></script><script src="pdfmake.min.js"></script><script src="vfs_fonts.js"></script><script src="pdf.js"></script><script src="columns.js"></script><script src="app.js"></script></html>

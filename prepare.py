@@ -30,6 +30,20 @@ title.alignment = Alignment(horizontal='center', vertical='center', shrink_to_fi
 sheet.row_dimensions[1].height = 46
 sheet.sheet_view.topLeftCell = 'A1'
 
+# Give the company name more prominence across the full merged banner.
+company_font = copy(sheet['B3'].font)
+company_font.sz = 54
+sheet['B3'].font = company_font
+company_alignment = copy(sheet['B3'].alignment)
+company_alignment.shrink_to_fit = True
+company_alignment.wrap_text = False
+sheet['B3'].alignment = company_alignment
+sheet.row_dimensions[3].height = 76
+for cell in sheet[26][1:11]:
+    alignment = copy(cell.alignment)
+    alignment.wrap_text = True
+    cell.alignment = alignment
+
 # Add GST using Transport's style and keep the original Grand Total formatting.
 for col in 'JK':
     sheet[col+'50']._style = copy(sheet[col+'49']._style)
@@ -77,7 +91,7 @@ for asset in ('pdfmake.min.js', 'vfs_fonts.js'):
 page = (dist / 'index.html').read_text()
 page = page.replace('<link rel="stylesheet" href="style.css">',
                     '<style>' + (dist / 'style.css').read_text() + '</style>')
-for script in ['jszip.min.js', 'template.js', 'excel.js', 'pdfmake.min.js', 'vfs_fonts.js', 'pdf.js', 'app.js']:
+for script in ['jszip.min.js', 'template.js', 'excel.js', 'pdfmake.min.js', 'vfs_fonts.js', 'pdf.js', 'columns.js', 'app.js']:
     page = page.replace(f'<script src="{script}"></script>',
                         '<script>' + (dist / script).read_text() + '</script>')
 (dist.parent.parent / 'QuotationMaker.html').write_text(page)

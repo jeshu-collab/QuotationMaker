@@ -18,7 +18,7 @@ document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.icon,i.clos
 const format = n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const money = n=>'₹'+format(n)
 const list = $('rows')
-const labels = [...document.querySelectorAll('.head span')].map(s=>s.textContent)
+const labels = baseColumns.map(c=>c.label)
 function addItem(before=null){
   const line=document.createElement('div')
   line.className='row'
@@ -35,7 +35,7 @@ function addItem(before=null){
     '<strong></strong><div class="divider"><div class="menu">'+
     '<button type="button" class="insert">'+icon('plus',16)+'Insert here</button>'+
     '<button type="button" class="delete">'+icon('trash',15)+'<span></span></button></div></div>'
-  const insert=()=>addItem(line).querySelector('input').focus()
+  const insert=()=>addItem(line).querySelector('label:not([hidden]) input')?.focus()
   const remove=()=>{
     line.remove()
     if(!list.children.length) addItem()
@@ -44,6 +44,7 @@ function addItem(before=null){
   line.querySelectorAll('.insert').forEach(button=>button.onclick=insert)
   line.querySelectorAll('.delete').forEach(button=>button.onclick=remove)
   list.insertBefore(line,before)
+  layoutLine(line)
   refresh()
   return line
 }
@@ -53,10 +54,16 @@ function gstAmount(sum,tax){
 function refresh(){
   let sum=0, area=0
   const items=[...list.children].map((line,index)=>{
-    const [floor,spec,code,width,height,qty,pricing,override,price]=line.querySelectorAll('input,select')
+    const [floor,spec,code,width,height,qty,pricing,override,price]=line.querySelectorAll('input:not(.extra),select')
     const flat=pricing.value==='Flat'
     const manual=override.value!==''
-    width.required=height.required=!flat && !manual
+    const visible=el=>!el.parentElement.hidden
+    for(const input of [floor,spec,code,width,height,qty,pricing,override,price]) input.disabled=!visible(input)
+    spec.required=visible(spec)
+    width.required=!flat && !manual && visible(width)
+    height.required=!flat && !manual && visible(height)
+    price.required=visible(price)
+    override.required=!flat && visible(override) && ((!visible(width) && !width.value) || (!visible(height) && !height.value))
     const mm2=height.value*width.value
     const unit=mm2/90000
     const calculated=flat?0:unit*qty.value
@@ -74,7 +81,8 @@ function refresh(){
     line.children[10].textContent=format(amount)
     area+=sft
     sum+=amount
-    return {floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,manual,price:+price.value,sft,amount}
+    const custom=Object.fromEntries([...line.querySelectorAll('.extra')].map(el=>[el.dataset.key,el.value.trim()]))
+    return {custom,floor:floor.value.trim(),spec:spec.value.trim(),code:code.value.trim(),width:+width.value,height:+height.value,qty:+qty.value,flat,manual,price:+price.value,sft,amount}
   })
   $('count').textContent=items.length
   $('area').textContent=format(area)+' SFT'
@@ -100,6 +108,7 @@ function uppercase(el){
 function init(){
   $('quote').reset()
   list.replaceChildren()
+  resetColumns()
   const now=new Date()
   $('H16').value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
   if(typeof template==='undefined'){
@@ -125,7 +134,7 @@ function handleEntry(e){
   // The original sales contact is the primary phone until edited independently.
   if(el.id==='H18') el.dataset.linked='false'
   if(el.id==='B13' && $('H18').dataset.linked==='true') $('H18').value=el.value
-  if(el.getAttribute('aria-label')==='Code'){
+  if(el.parentElement.dataset.key==='code'){
     const row=el.closest('.row')
     const code=el.value.trim().toUpperCase()
     if(['SW','FX','VT'].includes(code)) row.querySelector('select').value=code==='VT'?'Flat':'Per SFT'
@@ -167,7 +176,7 @@ $('quote').onsubmit=async event=>{
   fields.B8=parts.slice(2).join(' ')
   fields.B10=$('gstin').value.trim()?'GSTIN: '+$('gstin').value.trim():''
   const tax=$('gst').value===''?null:Number($('gst').value)
-  if(!fields.C16 || items.some(item=>!item.spec)){
+  if(!fields.C16 || columns.some(c=>c.key==='spec' && !c.removed) && items.some(item=>!item.spec)){
     $('status').textContent='Enter a customer name and a specification for each item.'
     return
   }
@@ -188,7 +197,7 @@ $('quote').onsubmit=async event=>{
   const pdf=preview || event.submitter===$('pdf')
   $('preview').disabled=$('process').disabled=$('pdf').disabled=true
   try{
-    const xlsx=await workbook(fields,items,Number($('transport').value),tax,sections)
+    const xlsx=await workbook(fields,items,Number($('transport').value),tax,sections,exportColumns())
     const blob=pdf?await quotationPDF(xlsx):xlsx
     if(preview){
       frame.src=$('openPdf').href=URL.createObjectURL(blob)
@@ -204,4 +213,5 @@ $('quote').onsubmit=async event=>{
   } catch(error){$('status').textContent='Could not create quotation. '+error.message}
   finally{$('preview').disabled=$('process').disabled=$('pdf').disabled=false}
 }
+bindColumns()
 init()

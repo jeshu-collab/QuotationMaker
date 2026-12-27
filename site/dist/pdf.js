@@ -61,17 +61,18 @@ async function quotationPDF(xlsx){
     return value
   }
 
-  // Columns B through K contain the printable quotation. The surrounding
+  // Use all configured columns from B to the final amount. The surrounding
   // empty columns are represented by page margins.
   const columns=Array.from(sheet.getElementsByTagName('col'))
-    .filter(c=>attr(c,'min')>=2 && attr(c,'max')<=11)
+    .filter(c=>attr(c,'min')>=2)
     .map(c=>Number(attr(c,'width')))
   const sum=columns.reduce((a,b)=>a+b,0)
   const widths=columns.map(w=>w/sum*534-3.6)
+  const number=ref=>ref.match(/^[A-Z]+/)[0].split('').reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)
   const spans=new Map()
   for(const merge of sheet.getElementsByTagName('mergeCell')){
     const [a,b]=attr(merge,'ref').split(':')
-    spans.set(a,b.charCodeAt(0)-a.charCodeAt(0)+1)
+    spans.set(a,number(b)-number(a)+1)
   }
   const body=[]
   const heights=[]
@@ -81,7 +82,7 @@ async function quotationPDF(xlsx){
     const line=[]
     const height=rowHeight(row)*scale
     while(line.length<widths.length){
-      const key=String.fromCharCode(66+line.length)+n
+      const key=columnName(2+line.length)+n
       const cell=cells.get(key)
       const fmt=formats[Number(attr(cell,'s')||0)]
       const text=display(cell,fmt.numberFormat)
@@ -89,7 +90,7 @@ async function quotationPDF(xlsx){
       const style={...fmt.style,border:[...fmt.style.border]}
       // A merged range may store its right border on the final cell.
       if(colSpan>1){
-        const end=cells.get(String.fromCharCode(66+line.length+colSpan-1)+n)
+        const end=cells.get(columnName(2+line.length+colSpan-1)+n)
         const right=formats[Number(attr(end,'s')||0)].style
         if(right.border[2]) style.border[2]=true
       }
