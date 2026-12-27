@@ -1,7 +1,6 @@
-// Load fictional data for the login-free trial only, after app.js initializes.
+// Keep the configured company defaults and populate only the sample customer and items.
 for(const [id,value] of Object.entries({
-  B3:'DEMO WINDOWS',address:'123 SAMPLE ROAD, DEMO CITY',B13:'00000 00001',B14:'00000 00002',
-  H17:'DEMO SALES',H18:'00000 00001',C16:'DEMO CUSTOMER',C17:'00000 00000',
+  C16:'DEMO CUSTOMER',C17:'00000 00000',
   C18:'SAMPLE HOUSE, HYDERABAD',E25:'DEMO QUOTATION',transport:'1300'
 })) $(id).value=value
 
