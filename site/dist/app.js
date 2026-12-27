@@ -74,6 +74,18 @@ function refresh(){
   $('status').textContent=''
   return items
 }
+function uppercase(el){
+  if(!['text','tel','textarea'].includes(el.type)) return
+  const value=el.value
+  const upper=value.toUpperCase()
+  if(value===upper) return
+  // Preserve the caret even when capitalization expands a character.
+  const offset=i=>value.slice(0,i).toUpperCase().length
+  const start=offset(el.selectionStart), end=offset(el.selectionEnd)
+  const direction=el.selectionDirection
+  el.value=upper
+  el.setSelectionRange(start,end,direction)
+}
 function init(){
   $('quote').reset()
   list.replaceChildren()
@@ -89,12 +101,16 @@ function init(){
   for(const [id,col] of [['subject','C'],['profile','H']]){
     $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
   }
+  Array.from($('quote').elements).forEach(uppercase)
   addItem()
 }
 $('add').onclick=()=>addItem().querySelector('input').focus()
 $('reset').onclick=()=>{if(confirm('Clear this quotation and start again?')) init()}
-$('quote').oninput=e=>{
+// The company field belongs to the form but sits outside it in the header.
+function handleEntry(e){
   const el=e.target
+  if(el.form!==$('quote') || e.isComposing) return
+  uppercase(el)
   if(el.getAttribute('aria-label')==='Code'){
     const row=el.closest('.row')
     const code=el.value.trim().toUpperCase()
@@ -102,6 +118,8 @@ $('quote').oninput=e=>{
   }
   refresh()
 }
+document.addEventListener('input',handleEntry)
+document.addEventListener('compositionend',handleEntry)
 $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()

@@ -38,7 +38,7 @@ async function workbook(fields, items, transport) {
     }
     if(typeof value==='string') {
       c.setAttribute('t','inlineStr')
-      add(add(c,'is'),'t',value)
+      add(add(c,'is'),'t',value.toUpperCase())
     } else {
       c.setAttribute('t','n')
       if(formula) add(c,'f',formula)
