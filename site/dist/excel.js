@@ -45,7 +45,7 @@ async function workbook(fields, items, transport, tax, sections) {
   })
   append(4,'THANKING YOU AND WE ASSURE YOU OF OUR BEST PRODUCT, BEST PRICE AND BEST SERVICE AT ALL TIME')
   merges.setAttribute('count',merges.children.length)
-  xml.querySelector('dimension').setAttribute('ref','B2:K'+bottom)
+  xml.querySelector('dimension').setAttribute('ref','B1:K'+bottom)
   const meta = 'xl/workbook.xml'
   zip.file(meta,(await zip.file(meta).async('string')).replace('$L$55',()=>'$L$'+bottom))
   const cells = new Map([...xml.getElementsByTagName('c')].map(c=>[c.getAttribute('r'),c]))

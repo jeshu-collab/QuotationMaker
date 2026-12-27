@@ -2,7 +2,7 @@
 import base64, io, json, sys
 from pathlib import Path
 from openpyxl import load_workbook
-from openpyxl.styles import Font, Alignment, Border, Side
+from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
 from copy import copy
 from openpyxl.packaging.core import DocumentProperties
 
@@ -20,6 +20,16 @@ for row in sheet.iter_rows(min_row=27, max_row=46, min_col=2, max_col=11):
         cell.value = None
 for ref in 'C16 C17 C18 H16 E25 I47 K47 K48 K49'.split():
     sheet[ref].value = None
+# Use the empty first row above the company block, preserving all item references.
+sheet.merge_cells('B1:K1')
+title = sheet['B1']
+title.value = 'QUOTATION'
+title.font = Font(name='Calibri', size=30, bold=True, color='FF000000')
+title.fill = PatternFill('solid', fgColor='FFFFFF00')
+title.alignment = Alignment(horizontal='center', vertical='center', shrink_to_fit=True)
+sheet.row_dimensions[1].height = 46
+sheet.sheet_view.topLeftCell = 'A1'
+
 # Add GST using Transport's style and keep the original Grand Total formatting.
 for col in 'JK':
     sheet[col+'50']._style = copy(sheet[col+'49']._style)

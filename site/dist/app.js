@@ -146,7 +146,7 @@ $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()
   const fields={H16:Date.parse($('H16').value)/86400000+25569}
-  for(const id of ['B3','B13','B14','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
+  for(const id of ['B1','B3','B13','B14','C16','C17','C18','E25','H17','H18']) fields[id]=$(id).value.trim()
   const address=$('address').value.trim()
   if(!address){ $('address').focus(); return }
   const parts=address.split(/\n+/)
