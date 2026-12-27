@@ -85,13 +85,6 @@ function renderColumns(){
   const head=document.querySelector('.head')
   head.replaceChildren()
   $('columnList').replaceChildren()
-  let rails=$('columnRails')
-  if(!rails){
-    rails=document.createElement('div')
-    rails.id='columnRails'
-    $('sheetGrid').appendChild(rails)
-  }
-  rails.replaceChildren()
   const tracks=[]
   columns.forEach((c,i)=>{
     const entry=document.createElement('div')
@@ -126,12 +119,6 @@ function renderColumns(){
     }
     cell.append(seam)
     head.append(cell)
-    const track=document.createElement('div')
-    const rail=document.createElement('div')
-    rail.className='rail'
-    rail.onmouseenter=e=>showColumnMenu(c,i,rail,e.clientY)
-    track.appendChild(rail)
-    rails.appendChild(track)
     tracks.push(c.width)
   })
   $('sheetGrid').style.setProperty('--tracks',tracks.map(w=>w+'fr').join(' '))

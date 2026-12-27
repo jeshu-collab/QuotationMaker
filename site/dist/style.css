@@ -149,7 +149,7 @@ header .flex{flex-wrap:wrap}.phones{order:4;flex-direction:row;flex-basis:100%;g
 .column{position:relative;min-width:0}
 .head .column input{padding:7px 2px;background:transparent;font-weight:600;border:1px solid transparent;color:#405370;text-overflow:ellipsis}
 .head .column input:hover,.head .column input:focus{background:white;border-color:#b5c6e4}
-.head .seam{position:absolute;right:-11px;top:-10px;width:12px;height:calc(100% + 20px);padding:0}
+.head .seam{position:absolute;right:-11px;top:-9px;width:12px;height:calc(100% + 18px);padding:0}
 .seam:before{content:'';width:1px;height:60%;background:#b9c6d9}
 .seam:hover:before,.seam:focus:before{height:100%;background:var(--blue);width:2px}
 #columnMenu{position:fixed;display:flex;z-index:10;background:white;border:1px solid #bfd1f3;border-radius:9px;box-shadow:0 4px 16px #182d5621;padding:4px;max-width:96vw}
@@ -185,13 +185,7 @@ header .flex{flex-wrap:wrap}.phones{order:4;flex-direction:row;flex-basis:100%;g
 }
 
 #sheetGrid{position:relative}
-#columnRails{display:none}
 @media(min-width:1051px){
-#columnRails{position:absolute;inset:51px 24px 0;display:grid;grid-template-columns:var(--tracks);gap:10px;pointer-events:none}
-#columnRails>div{position:relative}
-.rail{position:absolute;right:-9px;width:8px;height:100%;pointer-events:auto;cursor:pointer}
-.rail:before{content:'';display:block;height:100%;width:1px;background:#edf0f6;margin:auto}
-.rail:hover:before{width:2px;background:#81a9ff}
 .row>.divider{z-index:2}
 }
 
