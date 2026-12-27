@@ -83,7 +83,7 @@ async function workbook(fields, items, transport, tax, sections) {
   put('I'+end,area,`SUM(I27:I${end-1})`)
   put('K'+end,sum,`SUM(K27:K${end-1})`)
   put('K'+(end+1),transport)
-  const gst=tax??Math.round((sum*0.18+Number.EPSILON)*100)/100
+  const gst=gstAmount(sum,tax)
   put('K'+(end+2),gst,tax===null?`ROUND(K${end}*18%,2)`:null)
   put('K'+(end+3),sum+transport+gst,`SUM(K${end}:K${end+2})`)
   zip.file(path,new XMLSerializer().serializeToString(xml))

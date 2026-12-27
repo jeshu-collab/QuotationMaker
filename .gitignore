@@ -5,3 +5,7 @@ site/.git/
 *.html.local
 __pycache__/
 /QuotationMaker.html
+
+/node_modules/
+/site/dist/pdfmake.min.js
+/site/dist/vfs_fonts.js

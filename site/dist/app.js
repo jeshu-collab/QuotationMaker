@@ -1,5 +1,6 @@
 const $ = id=>document.getElementById(id)
 const paths={
+  eye:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-4 8-4t8 4v2',
   box:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
@@ -46,6 +47,9 @@ function addItem(before=null){
   refresh()
   return line
 }
+function gstAmount(sum,tax){
+  return tax??Math.round((sum*0.18+Number.EPSILON)*100)/100
+}
 function refresh(){
   let sum=0, area=0
   const items=[...list.children].map((line,index)=>{
@@ -76,7 +80,7 @@ function refresh(){
   $('area').textContent=format(area)+' SFT'
   $('subtotal').textContent=money(sum)
   const gst=$('gst')
-  gst.placeholder=(Math.round((sum*0.18+Number.EPSILON)*100)/100).toFixed(2)
+  gst.placeholder=gstAmount(sum,null).toFixed(2)
   $('total').textContent=money(sum+Number($('transport').value)+Number(gst.value||gst.placeholder))
   $('status').textContent=''
   return items
@@ -100,11 +104,12 @@ function init(){
   $('H16').value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
   if(typeof template==='undefined'){
     $('status').textContent='Missing private template. Run prepare.py with the original workbook.'
-    $('process').disabled=true
+    $('preview').disabled=$('process').disabled=$('pdf').disabled=true
     return
   }
   const d=template.defaults
   for(const key of ['B3','address','B13','B14','gstin','H17','H18']) $(key).value=d[key]
+  $('H18').dataset.linked=String(d.H18===d.B13)
   for(const [id,col] of [['subject','C'],['profile','H']]){
     $(id).value=[19,20,21,22].map(n=>d[col+n]).join('\n').trimEnd()
   }
@@ -117,6 +122,9 @@ function handleEntry(e){
   const el=e.target
   if(el.form!==$('quote') || e.isComposing) return
   uppercase(el)
+  // The original sales contact is the primary phone until edited independently.
+  if(el.id==='H18') el.dataset.linked='false'
+  if(el.id==='B13' && $('H18').dataset.linked==='true') $('H18').value=el.value
   if(el.getAttribute('aria-label')==='Code'){
     const row=el.closest('.row')
     const code=el.value.trim().toUpperCase()
@@ -126,6 +134,14 @@ function handleEntry(e){
 }
 document.addEventListener('input',handleEntry)
 document.addEventListener('compositionend',handleEntry)
+const viewer=$('viewer')
+const frame=viewer.querySelector('iframe')
+$('closePreview').onclick=()=>viewer.close()
+viewer.onclose=()=>{
+  URL.revokeObjectURL(frame.src)
+  frame.removeAttribute('src')
+  $('openPdf').removeAttribute('href')
+}
 $('quote').onsubmit=async event=>{
   event.preventDefault()
   const items=refresh()
@@ -168,16 +184,23 @@ $('quote').onsubmit=async event=>{
   const sections=['specifications','terms'].map(id=>$(id).value.split('\n')
     .map(line=>line.trim()).filter(Boolean).map(line=>line
       .replaceAll('[COMPANY]',()=>fields.B3).replaceAll('[PROFILE]',()=>fields.H19)))
-  $('process').disabled=true
+  const preview=event.submitter===$('preview')
+  const pdf=preview || event.submitter===$('pdf')
+  $('preview').disabled=$('process').disabled=$('pdf').disabled=true
   try{
-    const blob=await workbook(fields,items,Number($('transport').value),tax,sections)
+    const blob=await (pdf?quotationPDF:workbook)(fields,items,Number($('transport').value),tax,sections)
+    if(preview){
+      frame.src=$('openPdf').href=URL.createObjectURL(blob)
+      viewer.showModal()
+      return
+    }
     const a=document.createElement('a')
     a.href=URL.createObjectURL(blob)
-    a.download='Quotation - '+fields.C16.replace(/[\\/:*?"<>|]/g,'-')+' - '+$('H16').value+'.xlsx'
+    a.download='Quotation - '+fields.C16.replace(/[\\/:*?"<>|]/g,'-')+' - '+$('H16').value+(pdf?'.pdf':'.xlsx')
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-    $('status').textContent='Quotation ready. Check your downloads for the Excel file.'
-  } catch(error){$('status').textContent='Could not create workbook. '+error.message}
-  finally{$('process').disabled=false}
+    $('status').textContent=(pdf?'PDF':'Excel')+' quotation ready. Check your downloads.'
+  } catch(error){$('status').textContent='Could not create quotation. '+error.message}
+  finally{$('preview').disabled=$('process').disabled=$('pdf').disabled=false}
 }
 init()

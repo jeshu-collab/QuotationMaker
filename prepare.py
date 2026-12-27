@@ -59,10 +59,15 @@ Path(__file__).with_name('site').joinpath('dist/template.js').write_text(
 
 # Bundle a portable copy for use on another computer without a web server.
 dist = Path(__file__).with_name('site') / 'dist'
+for asset in ('pdfmake.min.js', 'vfs_fonts.js'):
+    source = Path(__file__).parent / 'node_modules' / 'pdfmake' / 'build' / asset
+    if not source.exists():
+        sys.exit('Run npm ci --ignore-scripts before building the offline copy.')
+    (dist / asset).write_bytes(source.read_bytes())
 page = (dist / 'index.html').read_text()
 page = page.replace('<link rel="stylesheet" href="style.css">',
                     '<style>' + (dist / 'style.css').read_text() + '</style>')
-for script in ['jszip.min.js', 'template.js', 'excel.js', 'app.js']:
+for script in ['jszip.min.js', 'template.js', 'excel.js', 'pdfmake.min.js', 'vfs_fonts.js', 'pdf.js', 'app.js']:
     page = page.replace(f'<script src="{script}"></script>',
                         '<script>' + (dist / script).read_text() + '</script>')
 (dist.parent.parent / 'QuotationMaker.html').write_text(page)

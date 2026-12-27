@@ -1,0 +1,5 @@
+{
+  "name": "quotation-maker",
+  "private": true,
+  "dependencies": { "pdfmake": "0.2.20" }
+}
