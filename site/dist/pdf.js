@@ -1,72 +1,115 @@
-// Produce a searchable A4 quotation locally from the same values as the workbook.
-function quotationPDF(f,items,transport,tax,sections){
-  const navy='#172e50', blue='#2455a0', tint='#eaf1fc'
-  const join=(values,separator='   •   ')=>values.filter(Boolean).join(separator)
-  const date=new Date((f.H16-25569)*86400000).toLocaleDateString('en-GB',
-    {day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})
-  const label=text=>({text,bold:true,fontSize:8,color:blue,margin:[0,0,0,3]})
-  const info=(key,value)=>({stack:[label(key),{text:value||'—',lineHeight:1.2}]})
-  const heading=text=>({text,bold:true,color:navy,fontSize:11,margin:[0,10,0,5]})
-  const tableLayout={
-    hLineWidth:()=>0.5,vLineWidth:()=>0,hLineColor:()=>'#cfdaeb',
-    paddingTop:()=>5,paddingBottom:()=>5,paddingLeft:()=>3,paddingRight:()=>3
+// Convert this template's first worksheet locally. Read cached Excel formula
+// results, so the PDF never has a separate pricing or tax calculation.
+async function quotationPDF(xlsx){
+  const zip=await JSZip.loadAsync(xlsx)
+  async function read(path){
+    const source=await zip.file('xl/'+path+'.xml').async('string')
+    return new DOMParser().parseFromString(source,'application/xml')
   }
-  const line=(values,header=false)=>values.map((value,index)=>({
-    text:String(value),alignment:index>=4?'right':'left',
-    bold:header||index===9,color:header?'white':navy,
-    fillColor:header?navy:undefined
-  }))
-  const rows=[line(['#','Floor','Specification','Code','W (mm)','H (mm)','Qty','SFT','Rate (₹)','Amount (₹)'],true)]
-  let sum=0,area=0
-  items.forEach((i,index)=>{
-    sum+=i.amount
-    area+=i.sft
-    rows.push(line([index+1,i.floor,i.spec+(i.flat?' (FLAT)':''),i.code,i.width||'—',
-      i.height||'—',i.qty,format(i.sft),format(i.price),format(i.amount)]))
+  const [sheet,styles,theme]=await Promise.all([
+    read('worksheets/sheet1'),read('styles'),read('theme/theme1')
+  ])
+  const attr=(el,key)=>el?.getAttribute(key)
+  const child=(el,key)=>el?.getElementsByTagName(key)[0]
+  const scheme=theme.getElementsByTagNameNS('*','clrScheme')[0]
+  const palette=['lt1','dk1','lt2','dk2'].map(name=>{
+    const color=scheme.getElementsByTagNameNS('*',name)[0].firstElementChild
+    return attr(color,'lastClr')||attr(color,'val')
   })
-  const gst=gstAmount(sum,tax)
-  const totalRows=[['Subtotal',sum],['Transport',transport],['GST 18%',gst],['Grand total',sum+transport+gst]]
-    .map(([name,value],i)=>[name,money(value)].map((text,j)=>({
-      text,bold:i===3,alignment:j?'right':'left',fillColor:i===3?tint:undefined
-    })))
-  const content=[
-    {columns:[{width:'*',stack:[
-      {text:f.B3,fontSize:19,bold:true,color:navy,margin:[0,0,0,4]},
-      {text:join([f.B6,f.B7,f.B8],'\n'),lineHeight:1.15},
-      {text:join([f.B13,f.B14]),bold:true,margin:[0,4,0,2]}, {text:f.B10}
-    ]},{width:150,alignment:'right',stack:[
-      {text:'QUOTATION',fontSize:15,bold:true,color:blue}, {text:date,margin:[0,5,0,0]}
-    ]}]},
-    {canvas:[{type:'line',x1:0,x2:531,y1:0,y2:0,lineWidth:1.5,lineColor:blue}],margin:[0,10,0,10]},
-    {columns:[info('CUSTOMER',join([f.C16,f.C17],'\n')),info('SITE LOCATION',f.C18),
-      info('SALES EXECUTIVE',join([f.H17,f.H18],'\n'))],columnGap:14},
-    {columns:[info('SUBJECT',join([f.C19,f.C20,f.C21,f.C22],'\n')),
-      info('PROFILE',join([f.H19,f.H20,f.H21,f.H22],'\n'))],columnGap:14,margin:[0,10,0,0]},
-    heading(f.E25||'LINE ITEMS'),
-    {fontSize:8,table:{headerRows:1,keepWithHeaderRows:1,dontBreakRows:true,
-      widths:[15,30,'*',27,34,34,20,38,49,64],body:rows},layout:tableLayout},
-    {unbreakable:true,margin:[0,8,0,0],columns:[
-      {width:'*',text:'Total area   '+format(area)+' SFT',bold:true,margin:[0,6,0,0]},
-      {width:212,table:{widths:[82,118],body:totalRows},layout:tableLayout}
-    ]}
-  ]
-  sections.forEach((lines,index)=>{
-    const entries=lines.map((text,i)=>({
-      columns:[{width:20,text:(i+1)+'.',bold:true,color:blue},{width:'*',text}],
-      fontSize:8.5,lineHeight:1.2,margin:[0,0,0,5]
-    }))
-    if(!entries.length) return
-    const title=heading(index?'TERMS AND CONDITIONS':'SPECIFICATIONS')
-    if(lines.reduce((n,text)=>n+Math.ceil(text.length/80),0)<32){
-      content.push({unbreakable:true,stack:[title,...entries]})
-    }else{
-      content.push({unbreakable:true,stack:[title,entries.shift()]},...entries)
+  function color(el){
+    const rgb=attr(el,'rgb')||palette[attr(el,'theme')]
+    if(!rgb) return '#000000'
+    const tint=Number(attr(el,'tint'))
+    return '#'+rgb.slice(-6).replace(/../g,hex=>{
+      const n=parseInt(hex,16)
+      const adjusted=tint<0?n*(1+tint):n+(255-n)*tint
+      return Math.round(adjusted).toString(16).padStart(2,'0')
+    })
+  }
+  const fonts=child(styles,'fonts').children
+  const fills=child(styles,'fills').children
+  const borders=child(styles,'borders').children
+  const rows=Array.from(sheet.getElementsByTagName('row'))
+  const rowHeight=row=>Number(attr(row,'ht')||15)*0.405
+  // Fit moderate quotes on A4. Let longer worksheets paginate at readable size.
+  const naturalHeight=rows.reduce((total,row)=>total+rowHeight(row)+0.5,0)
+  const scale=Math.min(1,Math.max(0.86,772/naturalHeight))
+  const formats=Array.from(child(styles,'cellXfs').children,xf=>{
+    const font=fonts[attr(xf,'fontId')]
+    const fill=child(fills[attr(xf,'fillId')],'patternFill')
+    const border=borders[attr(xf,'borderId')]
+    const edges=['left','top','right','bottom'].map(side=>child(border,side))
+    return {
+      numberFormat:Number(attr(xf,'numFmtId')),
+      style:{
+        fontSize:Math.max(6.2,Number(attr(child(font,'sz'),'val'))*0.39)*scale,
+        bold:Boolean(child(font,'b')),color:color(child(font,'color')),
+        decoration:child(font,'u')?'underline':undefined,
+        alignment:attr(child(xf,'alignment'),'horizontal')||'left',
+        fillColor:attr(fill,'patternType')==='solid'?color(child(fill,'fgColor')):undefined,
+        border:edges.map(e=>Boolean(attr(e,'style'))),
+        borderColor:edges.map(e=>color(child(e,'color')))
+      }
     }
   })
-  content.push({text:'THANKING YOU AND WE ASSURE YOU OF OUR BEST PRODUCT, BEST PRICE AND BEST SERVICE AT ALL TIME',
-    fontSize:8,alignment:'center',bold:true,color:blue,margin:[0,12,0,0]})
-  const doc={pageSize:'A4',pageMargins:[32,32,32,40],defaultStyle:{fontSize:9,color:navy},
-    info:{title:'Quotation - '+f.C16,author:f.B3},content,
-    footer:(page,count)=>({text:page+' / '+count,alignment:'right',fontSize:8,margin:[32,10]})}
+  function display(cell,fmt){
+    if(attr(cell,'t')==='inlineStr') return child(cell,'is')?.textContent||''
+    const value=child(cell,'v')?.textContent
+    if(!value) return ''
+    if(fmt===2) return Number(value).toFixed(2)
+    if(fmt===14) return new Date((Number(value)-25569)*86400000).toLocaleDateString('en-IN',{timeZone:'UTC'})
+    return value
+  }
+
+  // Columns B through K contain the printable quotation. The surrounding
+  // empty columns are represented by page margins.
+  const columns=Array.from(sheet.getElementsByTagName('col'))
+    .filter(c=>attr(c,'min')>=2 && attr(c,'max')<=11)
+    .map(c=>Number(attr(c,'width')))
+  const sum=columns.reduce((a,b)=>a+b,0)
+  const widths=columns.map(w=>w/sum*534-3.6)
+  const spans=new Map()
+  for(const merge of sheet.getElementsByTagName('mergeCell')){
+    const [a,b]=attr(merge,'ref').split(':')
+    spans.set(a,b.charCodeAt(0)-a.charCodeAt(0)+1)
+  }
+  const body=[]
+  const heights=[]
+  for(const row of rows){
+    const n=attr(row,'r')
+    const cells=new Map(Array.from(row.children,c=>[attr(c,'r'),c]))
+    const line=[]
+    const height=rowHeight(row)*scale
+    while(line.length<widths.length){
+      const key=String.fromCharCode(66+line.length)+n
+      const cell=cells.get(key)
+      const fmt=formats[Number(attr(cell,'s')||0)]
+      const text=display(cell,fmt.numberFormat)
+      const colSpan=spans.get(key)||1
+      const style={...fmt.style,border:[...fmt.style.border]}
+      // A merged range may store its right border on the final cell.
+      if(colSpan>1){
+        const end=cells.get(String.fromCharCode(66+line.length+colSpan-1)+n)
+        const right=formats[Number(attr(end,'s')||0)].style
+        if(right.border[2]) style.border[2]=true
+      }
+      if(key==='B18') style.fontSize=5.3
+      const top=Math.max(0,(height-style.fontSize*1.18)/2)
+      line.push({...style,text,colSpan,margin:[0,top,0,0]})
+      for(let i=1;i<colSpan;i++) line.push({})
+    }
+    body.push(line)
+    heights.push(height)
+  }
+  const doc={
+    pageSize:'A4',pageMargins:[30,28,30,28],
+    content:[{
+      table:{body,widths,heights,dontBreakRows:true},
+      layout:{
+        paddingLeft:()=>1.5,paddingRight:()=>1.5,paddingTop:()=>0,paddingBottom:()=>0,
+        hLineWidth:()=>0.5,vLineWidth:()=>0.5
+      }
+    }]
+  }
   return new Promise(resolve=>pdfMake.createPdf(doc).getBlob(resolve))
 }

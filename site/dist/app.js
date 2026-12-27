@@ -188,7 +188,8 @@ $('quote').onsubmit=async event=>{
   const pdf=preview || event.submitter===$('pdf')
   $('preview').disabled=$('process').disabled=$('pdf').disabled=true
   try{
-    const blob=await (pdf?quotationPDF:workbook)(fields,items,Number($('transport').value),tax,sections)
+    const xlsx=await workbook(fields,items,Number($('transport').value),tax,sections)
+    const blob=pdf?await quotationPDF(xlsx):xlsx
     if(preview){
       frame.src=$('openPdf').href=URL.createObjectURL(blob)
       viewer.showModal()
