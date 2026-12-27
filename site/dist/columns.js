@@ -164,7 +164,17 @@ function showColumnMenu(c,i,seam,y){
   seam.onmouseleave=menu.onmouseleave=hide
   menu.onmouseenter=()=>clearTimeout(menuTimer)
 }
+function discardDeletedCustomColumns(){
+  const deleted=new Set(columns.filter(c=>c.removed && c.key.startsWith('custom')).map(c=>c.key))
+  if(!deleted.size) return
+  columns=columns.filter(c=>!deleted.has(c.key))
+  for(const input of list.querySelectorAll('input.extra')){
+    if(deleted.has(input.dataset.key)) input.closest('label').remove()
+  }
+  renderColumns()
+}
 function bindColumns(){
+  $('columnEditor').addEventListener('close',discardDeletedCustomColumns)
   $('manage').onclick=()=>{$('columnEditor').showModal()}
   $('doneColumns').onclick=()=>$('columnEditor').close()
   document.addEventListener('pointerdown',e=>{
