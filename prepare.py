@@ -25,7 +25,7 @@ sheet.merge_cells('B1:K1')
 title = sheet['B1']
 title.value = 'QUOTATION'
 title.font = Font(name='Calibri', size=30, bold=True, color='FF000000')
-title.fill = PatternFill('solid', fgColor='FFFFFF00')
+title.fill = PatternFill('solid', fgColor='FF00B0F0')
 title.alignment = Alignment(horizontal='center', vertical='center', shrink_to_fit=True)
 sheet.row_dimensions[1].height = 46
 sheet.sheet_view.topLeftCell = 'A1'

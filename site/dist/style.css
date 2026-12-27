@@ -138,6 +138,6 @@ header .flex{flex-wrap:wrap}.phones{order:4;flex-direction:row;flex-basis:100%;g
 @media(max-width:370px){.downloads{grid-template-columns:1fr 1fr}#preview{grid-column:1/-1}}
 
 .document-title{position:relative;display:block;margin:22px 0}
-.document-title input{background:#ffff00;color:#000;font-weight:700;font-size:20px;text-align:center;padding:12px 38px;border:1px solid #d9d900}
+.document-title input{background:#00b0f0;color:#000;font-weight:700;font-size:20px;text-align:center;padding:12px 38px;border:1px solid #0098d0}
 .document-title i{position:absolute;top:50%;right:14px;transform:translateY(-50%);color:#000;cursor:text}
 .document-title+.title{margin-top:22px}
